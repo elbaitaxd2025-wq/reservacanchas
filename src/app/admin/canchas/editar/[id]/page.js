@@ -1,5 +1,5 @@
+/* eslint-disable react-hooks/immutability */
 /* eslint-disable @next/next/no-img-element */
-/* eslint-disable react/jsx-no-comment-textnodes */
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -16,6 +16,7 @@ export default function EditarCancha() {
   const [precio, setPrecio] = useState('');
 
   const [imagen, setImagen] = useState('');
+  const [subiendo, setSubiendo] = useState(false);
 
   const [horaInicio, setHoraInicio] = useState('08:00');
   const [horaFin, setHoraFin] = useState('22:00');
@@ -23,7 +24,6 @@ export default function EditarCancha() {
   const [estado, setEstado] = useState(true);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/immutability
     obtenerCancha();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -45,13 +45,59 @@ export default function EditarCancha() {
     setDescripcion(data.descripcion || '');
     setPrecio(data.precio || '');
 
-    // NUEVO
     setImagen(data.imagen || '');
 
     setHoraInicio(data.hora_inicio || '08:00');
     setHoraFin(data.hora_fin || '22:00');
 
     setEstado(data.estado);
+  }
+
+  // SUBIR IMAGEN A SUPABASE
+  async function handleUpload(e) {
+
+    try {
+
+      setSubiendo(true);
+
+      const file = e.target.files[0];
+
+      if (!file) return;
+
+      // nombre único
+      const fileName = `${Date.now()}-${file.name}`;
+
+      // subir al bucket
+      const { error } = await supabase.storage
+        .from('canchas')
+        .upload(fileName, file);
+
+      if (error) {
+
+        console.log(error);
+
+        alert('Error subiendo imagen');
+        return;
+      }
+
+      // obtener URL pública
+      const { data } = supabase.storage
+        .from('canchas')
+        .getPublicUrl(fileName);
+
+      setImagen(data.publicUrl);
+
+      alert('Imagen subida correctamente');
+
+    } catch (error) {
+
+      console.log(error);
+
+    } finally {
+
+      setSubiendo(false);
+
+    }
   }
 
   async function actualizarCancha(e) {
@@ -64,10 +110,7 @@ export default function EditarCancha() {
         nombre,
         descripcion,
         precio,
-
-        // NUEVO
         imagen,
-
         hora_inicio: horaInicio,
         hora_fin: horaFin,
         estado
@@ -79,6 +122,7 @@ export default function EditarCancha() {
       console.log(error);
 
       alert('Error al actualizar');
+
       return;
     }
 
@@ -88,6 +132,7 @@ export default function EditarCancha() {
   }
 
   return (
+
     <div className="min-h-screen bg-gray-100 p-10">
 
       <div className="max-w-2xl mx-auto bg-white p-8 rounded-2xl shadow-xl">
@@ -118,14 +163,13 @@ export default function EditarCancha() {
             <input
               type="text"
               value={nombre}
-              onChange={(e)=>setNombre(e.target.value)}
+              onChange={(e) => setNombre(e.target.value)}
               className="w-full border p-4 rounded-xl text-black"
             />
 
           </div>
 
           {/* DESCRIPCIÓN */}
-
           <div>
 
             <label className="block mb-2 text-black font-semibold">
@@ -134,7 +178,7 @@ export default function EditarCancha() {
 
             <textarea
               value={descripcion}
-              onChange={(e)=>setDescripcion(e.target.value)}
+              onChange={(e) => setDescripcion(e.target.value)}
               className="w-full border p-4 rounded-xl text-black"
               rows={4}
             />
@@ -142,7 +186,6 @@ export default function EditarCancha() {
           </div>
 
           {/* PRECIO */}
-
           <div>
 
             <label className="block mb-2 text-black font-semibold">
@@ -152,41 +195,43 @@ export default function EditarCancha() {
             <input
               type="number"
               value={precio}
-              onChange={(e)=>setPrecio(e.target.value)}
+              onChange={(e) => setPrecio(e.target.value)}
               className="w-full border p-4 rounded-xl text-black"
             />
 
           </div>
 
-          {/* IMAGEN NUEVA */}
-
+          {/* SUBIR IMAGEN */}
           <div>
 
             <label className="block mb-2 text-black font-semibold">
-              URL Imagen
+              Seleccionar Imagen
             </label>
 
             <input
-              type="text"
-              value={imagen}
-              onChange={(e)=>setImagen(e.target.value)}
-              className="w-full border p-4 rounded-xl text-black"
+              type="file"
+              accept="image/*"
+              onChange={handleUpload}
+              className="w-full border p-3 rounded-xl text-black"
             />
+
+            {subiendo && (
+              <p className="mt-2 text-blue-600">
+                Subiendo imagen...
+              </p>
+            )}
 
           </div>
 
           {/* PREVISUALIZAR IMAGEN */}
-
           {imagen && (
 
             <div>
 
               <p className="mb-2 font-semibold text-black">
                 Vista previa:
-              // eslint-disable-next-line react/jsx-no-comment-textnodes
               </p>
 
-              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={imagen}
                 alt="Cancha"
@@ -198,7 +243,6 @@ export default function EditarCancha() {
           )}
 
           {/* HORAS */}
-
           <div className="grid grid-cols-2 gap-6">
 
             <div>
@@ -210,7 +254,7 @@ export default function EditarCancha() {
               <input
                 type="time"
                 value={horaInicio}
-                onChange={(e)=>setHoraInicio(e.target.value)}
+                onChange={(e) => setHoraInicio(e.target.value)}
                 className="w-full border p-4 rounded-xl text-black"
               />
 
@@ -225,7 +269,7 @@ export default function EditarCancha() {
               <input
                 type="time"
                 value={horaFin}
-                onChange={(e)=>setHoraFin(e.target.value)}
+                onChange={(e) => setHoraFin(e.target.value)}
                 className="w-full border p-4 rounded-xl text-black"
               />
 
@@ -234,13 +278,12 @@ export default function EditarCancha() {
           </div>
 
           {/* ESTADO */}
-
           <div className="flex items-center gap-3">
 
             <input
               type="checkbox"
               checked={estado}
-              onChange={(e)=>setEstado(e.target.checked)}
+              onChange={(e) => setEstado(e.target.checked)}
             />
 
             <label className="text-black">
@@ -250,7 +293,6 @@ export default function EditarCancha() {
           </div>
 
           {/* BOTONES */}
-
           <div className="flex gap-4">
 
             <button
@@ -262,7 +304,7 @@ export default function EditarCancha() {
 
             <button
               type="button"
-              onClick={()=>router.push('/admin/canchas')}
+              onClick={() => router.push('/admin/canchas')}
               className="bg-gray-500 text-white px-6 py-3 rounded-xl"
             >
               Cancelar
