@@ -11,28 +11,34 @@ export default function Navbar() {
   const router = useRouter();
 
   async function handleLogout() {
+
     await logout();
+
     router.push('/');
   }
 
   return (
 
-    <nav className="w-full bg-blue-600 text-white shadow-md">
+    <nav className="w-full bg-blue-700 text-white shadow-xl">
 
-      <div className="max-w-7xl mx-auto flex justify-between items-center px-6 py-4">
+      <div className="max-w-7xl mx-auto flex justify-between items-center px-8 py-8">
 
         {/* LOGO */}
 
         <Link
           href="/"
-          className="text-2xl font-bold"
+          className="text-3xl font-bold leading-tight"
         >
-          Reserva De Canchas Sinteticas de la Ciudad de Riberalta
+
+          Reserva De Canchas Sintéticas
+          <br />
+          de la Ciudad de Riberalta
+
         </Link>
 
         {/* MENU */}
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-6">
 
           {user && (
 
@@ -40,7 +46,7 @@ export default function Navbar() {
 
               <Link
                 href="/admin"
-                className="hover:text-blue-200 transition font-medium"
+                className="hover:text-blue-200 transition font-semibold text-lg"
               >
                 Panel Admin
               </Link>
@@ -49,7 +55,7 @@ export default function Navbar() {
 
               <Link
                 href="/user"
-                className="hover:text-blue-200 transition font-medium"
+                className="hover:text-blue-200 transition font-semibold text-lg"
               >
                 Mi Panel
               </Link>
@@ -64,9 +70,11 @@ export default function Navbar() {
 
             <button
               onClick={handleLogout}
-              className="bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg font-semibold transition"
+              className="bg-red-500 hover:bg-red-600 px-6 py-3 rounded-xl font-bold transition"
             >
+
               Salir
+
             </button>
 
           )}
