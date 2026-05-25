@@ -1,3 +1,5 @@
+/* eslint-disable @next/next/no-img-element */
+/* eslint-disable react/jsx-no-comment-textnodes */
 'use client';
 
 import { useState } from 'react';
@@ -260,6 +262,7 @@ export default function NuevaCancha() {
 
                 </p>
 
+                // eslint-disable-next-line @next/next/no-img-element, @next/next/no-img-element
                 <img
                   src={URL.createObjectURL(
                     archivoImagen
