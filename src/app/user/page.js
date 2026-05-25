@@ -1,14 +1,22 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/lib/supabase';
 
 export default function UserDashboard() {
 
   const { user, loading } = useAuth();
 
   const router = useRouter();
+
+  // ESTADOS
+  const [misReservas, setMisReservas] = useState(0);
+
+  const [totalReservas, setTotalReservas] = useState(0);
+
+  // PROTEGER RUTA
 
   useEffect(() => {
 
@@ -18,6 +26,56 @@ export default function UserDashboard() {
     }
 
   }, [user, loading, router]);
+
+  // CARGAR DATOS REALES
+
+  useEffect(() => {
+
+    if (!user) return;
+
+    // eslint-disable-next-line react-hooks/immutability
+    cargarDatos();
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  async function cargarDatos() {
+
+    const usuarioId =
+      user?.usuarios_id || user?.id;
+
+    const { data, error } = await supabase
+      .from('reservas')
+      .select('*')
+      .eq('usuario_id', usuarioId);
+
+    if (error) {
+
+      console.log(error);
+
+      return;
+    }
+
+    const reservas = data || [];
+
+    // RESERVAS ACTIVAS
+
+    const activas = reservas.filter(
+
+      r =>
+        r.estado !== 'cancelada'
+    );
+
+    setMisReservas(
+      activas.length
+    );
+
+    // TOTAL RESERVAS
+
+    setTotalReservas(
+      reservas.length
+    );
+  }
 
   // LOADING
 
@@ -85,7 +143,9 @@ export default function UserDashboard() {
 
         {/* ESTADISTICAS */}
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+
+          {/* MIS RESERVAS */}
 
           <div className="bg-white rounded-2xl shadow p-6">
 
@@ -94,7 +154,7 @@ export default function UserDashboard() {
             </p>
 
             <p className="text-5xl font-bold text-black mt-2">
-              3
+              {misReservas}
             </p>
 
             <p className="text-black mt-1">
@@ -103,6 +163,8 @@ export default function UserDashboard() {
 
           </div>
 
+          {/* TOTAL RESERVAS */}
+
           <div className="bg-white rounded-2xl shadow p-6">
 
             <p className="text-black text-sm font-medium">
@@ -110,27 +172,11 @@ export default function UserDashboard() {
             </p>
 
             <p className="text-5xl font-bold text-black mt-2">
-              24
+              {totalReservas}
             </p>
 
             <p className="text-black mt-1">
               En tu historial
-            </p>
-
-          </div>
-
-          <div className="bg-white rounded-2xl shadow p-6">
-
-            <p className="text-black text-sm font-medium">
-              SALDO
-            </p>
-
-            <p className="text-5xl font-bold text-green-600 mt-2">
-              $250
-            </p>
-
-            <p className="text-black mt-1">
-              Disponible en tu cuenta
             </p>
 
           </div>

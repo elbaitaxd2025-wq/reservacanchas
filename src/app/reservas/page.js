@@ -22,8 +22,11 @@ export default function ReservasPage() {
     new Date().toISOString().split('T')[0]
   );
 
-  const [horario, setHorario] = useState('');
+  // CAMBIO: ahora es array
+  const [horariosSeleccionados, setHorariosSeleccionados] = useState([]);
+
   const [horariosDisponibles, setHorariosDisponibles] = useState([]);
+
   const [reservando, setReservando] = useState(false);
 
   useEffect(() => {
@@ -75,7 +78,7 @@ export default function ReservasPage() {
     for (let i = inicio; i <= fin; i++) {
 
       horarios.push(
-        i.toString().padStart(2,'0') + ':00'
+        i.toString().padStart(2, '0') + ':00'
       );
     }
 
@@ -86,36 +89,67 @@ export default function ReservasPage() {
         'cancha_id',
         selectedCancha.canchas_id
       )
-      .eq('fecha',fecha);
+      .eq('fecha', fecha);
 
     const ocupados = data
       ?.filter(
         r =>
-          r.estado==='pendiente' ||
-          r.estado==='reservado' ||
-          r.estado==='pagado'
+          r.estado === 'pendiente' ||
+          r.estado === 'reservado' ||
+          r.estado === 'pagado'
       )
-      .map(r=>r.horario);
+      .map(r => r.horario);
 
     const libres = horarios.filter(
-      h=>!ocupados.includes(h)
+      h => !ocupados.includes(h)
     );
 
     setHorariosDisponibles(libres);
   }
 
+  // SELECCIONAR / QUITAR HORARIOS
+  function toggleHorario(hora) {
+
+    if (
+      horariosSeleccionados.includes(hora)
+    ) {
+
+      setHorariosSeleccionados(
+        horariosSeleccionados.filter(
+          h => h !== hora
+        )
+      );
+
+    } else {
+
+      setHorariosSeleccionados([
+        ...horariosSeleccionados,
+        hora
+      ]);
+    }
+  }
+
+  // TOTAL
+  const total =
+    horariosSeleccionados.length *
+    (selectedCancha?.precio || 0);
+
   async function handleReservar() {
 
-    if(!selectedCancha || !fecha || !horario){
+    if (
+      !selectedCancha ||
+      !fecha ||
+      horariosSeleccionados.length === 0
+    ) {
 
       alert(
-        'Selecciona fecha y horario'
+        'Selecciona fecha y horarios'
       );
 
       return;
     }
 
-    if(!user){
+    if (!user) {
 
       alert(
         'Debes iniciar sesión'
@@ -129,23 +163,28 @@ export default function ReservasPage() {
     const usuarioId =
       user?.usuarios_id || user?.id;
 
-    const { error } =
-      await supabase
-      .from('reservas')
-      .insert([{
-
+    // INSERTAR VARIAS RESERVAS
+    const reservas = horariosSeleccionados.map(
+      hora => ({
         usuario_id: usuarioId,
+
         cancha_id:
-        selectedCancha.canchas_id,
+          selectedCancha.canchas_id,
 
         fecha,
-        horario,
 
-        estado:'pendiente'
+        horario: hora,
 
-      }]);
+        estado: 'pendiente'
+      })
+    );
 
-    if(error){
+    const { error } =
+      await supabase
+        .from('reservas')
+        .insert(reservas);
+
+    if (error) {
 
       console.log(error);
 
@@ -153,7 +192,7 @@ export default function ReservasPage() {
         'Error al reservar'
       );
 
-    }else{
+    } else {
 
       alert(
         'Reserva realizada correctamente'
@@ -167,9 +206,9 @@ export default function ReservasPage() {
     setReservando(false);
   }
 
-  if(loading){
+  if (loading) {
 
-    return(
+    return (
 
       <div className="min-h-screen flex items-center justify-center">
 
@@ -183,202 +222,247 @@ export default function ReservasPage() {
     )
   }
 
-  return(
+  return (
 
-<div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-gray-100">
 
-<div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="max-w-7xl mx-auto px-6 py-8">
 
-<h1 className="text-4xl font-bold text-black mb-10">
+        <h1 className="text-4xl font-bold text-black mb-10">
 
-Reservar Cancha
+          Reservar Cancha
 
-</h1>
+        </h1>
 
-{/* TARJETAS */}
+        {/* TARJETAS */}
 
-<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 
-{canchas.map((cancha)=>(
+          {canchas.map((cancha) => (
 
-<div
-key={cancha.canchas_id}
+            <div
+              key={cancha.canchas_id}
 
-onClick={()=>{
-setSelectedCancha(cancha);
-setHorario('');
-}}
+              onClick={() => {
 
-className={`bg-white rounded-2xl overflow-hidden shadow-lg cursor-pointer border-4 transition ${
-selectedCancha?.canchas_id===cancha.canchas_id
-?'border-blue-600'
-:'border-transparent'
-}`}
+                setSelectedCancha(cancha);
 
->
+                setHorariosSeleccionados([]);
+              }}
 
-<div className="relative w-full h-64 bg-black">
+              className={`bg-white rounded-2xl overflow-hidden shadow-lg cursor-pointer border-4 transition ${selectedCancha?.canchas_id === cancha.canchas_id
+                  ? 'border-blue-600'
+                  : 'border-transparent'
+                }`}
 
-<Image
-src={
-cancha.imagen ||
-'https://via.placeholder.com/600x400'
-}
-alt={cancha.nombre}
-fill
-className="object-contain"
-/>
+            >
 
-</div>
+              <div className="relative w-full h-64 bg-black">
 
-<div className="p-5">
+                <Image
+                  src={
+                    cancha.imagen ||
+                    'https://via.placeholder.com/600x400'
+                  }
+                  alt={cancha.nombre}
+                  fill
+                  className="object-contain"
+                />
 
-<h2 className="text-2xl font-bold text-black">
+              </div>
 
-{cancha.nombre}
+              <div className="p-5">
 
-</h2>
+                <h2 className="text-2xl font-bold text-black">
 
-<p className="text-gray-700 mt-2">
+                  {cancha.nombre}
 
-{cancha.descripcion}
+                </h2>
 
-</p>
+                <p className="text-gray-700 mt-2">
 
-<p className="text-green-600 text-2xl font-bold mt-4">
+                  {cancha.descripcion}
 
-Bs. {cancha.precio}
+                </p>
 
-</p>
+                <p className="text-green-600 text-2xl font-bold mt-4">
 
-</div>
+                  Bs. {cancha.precio}
 
-</div>
+                </p>
 
-))}
+              </div>
 
-</div>
+            </div>
 
-{/* CANCHA SELECCIONADA */}
+          ))}
 
-{selectedCancha &&(
+        </div>
 
-<div className="mt-14 bg-white rounded-3xl overflow-hidden shadow-xl">
+        {/* CANCHA SELECCIONADA */}
 
-{/* IMAGEN GRANDE */}
+        {selectedCancha && (
 
-<div className="relative w-full h-screen bg-black">
+          <div className="mt-14 bg-white rounded-3xl overflow-hidden shadow-xl">
 
-<Image
-src={
-selectedCancha.imagen ||
-'https://via.placeholder.com/1200x800'
-}
-alt={selectedCancha.nombre}
-fill
-className="object-contain"
-/>
+            {/* IMAGEN GRANDE */}
 
-<div className="absolute inset-0 bg-black/40 flex flex-col justify-end p-10">
+            <div className="relative w-full h-screen bg-black">
 
-<h2 className="text-white text-5xl font-bold">
+              <Image
+                src={
+                  selectedCancha.imagen ||
+                  'https://via.placeholder.com/1200x800'
+                }
+                alt={selectedCancha.nombre}
+                fill
+                className="object-contain"
+              />
 
-{selectedCancha.nombre}
+              <div className="absolute inset-0 bg-black/40 flex flex-col justify-end p-10">
 
-</h2>
+                <h2 className="text-white text-5xl font-bold">
 
-<p className="text-white text-2xl mt-3">
+                  {selectedCancha.nombre}
 
-Bs. {selectedCancha.precio}
-</p>
+                </h2>
 
-</div>
+                <p className="text-white text-2xl mt-3">
 
-</div>
+                  Bs. {selectedCancha.precio} por hora
 
-<div className="p-8">
+                </p>
 
-<label className="block font-bold text-black mb-2">
+              </div>
 
-Fecha
+            </div>
 
-</label>
+            <div className="p-8">
 
-<input
-type="date"
-value={fecha}
-min={
-new Date()
-.toISOString()
-.split('T')[0]
-}
-onChange={(e)=>
-setFecha(
-e.target.value
-)
-}
-className="w-full border rounded-xl p-4 text-black"
-/>
+              {/* FECHA */}
 
-<div className="mt-8">
+              <label className="block font-bold text-black mb-2">
 
-<label className="block font-bold text-black mb-4">
+                Fecha
 
-Horarios Disponibles
+              </label>
 
-</label>
+              <input
+                type="date"
+                value={fecha}
+                min={
+                  new Date()
+                    .toISOString()
+                    .split('T')[0]
+                }
+                onChange={(e) =>
+                  setFecha(
+                    e.target.value
+                  )
+                }
+                className="w-full border rounded-xl p-4 text-black"
+              />
 
-<div className="grid grid-cols-4 gap-3">
+              {/* HORARIOS */}
 
-{horariosDisponibles.map(
-(hora)=>(
+              <div className="mt-8">
 
-<button
-key={hora}
-onClick={()=>
-setHorario(hora)
-}
-className={`py-3 rounded-xl ${
-horario===hora
-?'bg-blue-600 text-white'
-:'bg-gray-200 text-black'
-}`}
->
+                <label className="block font-bold text-black mb-4">
 
-{hora}
+                  Selecciona uno o varios horarios
 
-</button>
+                </label>
 
-)
+                <div className="grid grid-cols-4 gap-3">
 
-)}
+                  {horariosDisponibles.map(
+                    (hora) => (
 
-</div>
+                      <button
+                        key={hora}
+                        onClick={() =>
+                          toggleHorario(hora)
+                        }
+                        className={`py-3 rounded-xl font-semibold transition ${horariosSeleccionados.includes(hora)
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-200 text-black'
+                          }`}
+                      >
 
-</div>
+                        {hora}
 
-<button
-onClick={handleReservar}
-disabled={reservando}
-className="w-full mt-8 bg-blue-600 text-white py-4 rounded-xl text-xl font-bold"
->
+                      </button>
 
-{reservando
-?'Procesando...'
-:'Confirmar Reserva'
-}
+                    )
 
-</button>
+                  )}
 
-</div>
+                </div>
 
-</div>
+              </div>
 
-)}
+              {/* HORARIOS SELECCIONADOS */}
 
-</div>
+              {horariosSeleccionados.length > 0 && (
 
-</div>
+                <div className="mt-8 bg-gray-100 p-5 rounded-2xl">
+
+                  <h3 className="text-xl font-bold text-black mb-3">
+
+                    Horarios Seleccionados
+                  </h3>
+
+                  <div className="flex flex-wrap gap-2">
+
+                    {horariosSeleccionados.map(
+                      hora => (
+
+                        <span
+                          key={hora}
+                          className="bg-blue-600 text-white px-4 py-2 rounded-full"
+                        >
+                          {hora}
+                        </span>
+
+                      )
+                    )}
+
+                  </div>
+
+                  <p className="mt-5 text-2xl font-bold text-green-600">
+
+                    Total: Bs. {total}
+
+                  </p>
+
+                </div>
+
+              )}
+
+              {/* BOTON */}
+
+              <button
+                onClick={handleReservar}
+                disabled={reservando}
+                className="w-full mt-8 bg-blue-600 text-white py-4 rounded-xl text-xl font-bold"
+              >
+
+                {reservando
+                  ? 'Procesando...'
+                  : 'Confirmar Reserva'
+                }
+
+              </button>
+
+            </div>
+
+          </div>
+
+        )}
+
+      </div>
+
+    </div>
 
   );
 
