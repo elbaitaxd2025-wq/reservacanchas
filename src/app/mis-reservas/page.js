@@ -24,6 +24,7 @@ export default function MisReservas() {
 
     cargarReservas();
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   async function cargarReservas() {
