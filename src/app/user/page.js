@@ -15,6 +15,7 @@ export default function UserDashboard() {
     if (!loading && (!user || user.role !== 'user')) {
 
       router.push('/login');
+
     }
 
   }, [user, loading, router]);
@@ -32,7 +33,9 @@ export default function UserDashboard() {
         </p>
 
       </div>
+
     );
+
   }
 
   // SI NO ES USER
@@ -40,7 +43,19 @@ export default function UserDashboard() {
   if (!user || user.role !== 'user') {
 
     return null;
+
   }
+
+  // RESERVAS ACTIVAS
+
+  const reservasActivas =
+    user?.reservas?.filter(
+      (r) => new Date(r.fecha) >= new Date()
+    ) || [];
+
+  // TOTAL RESERVAS
+
+  const totalReservas = user?.reservas?.length || 0;
 
   return (
 
@@ -85,7 +100,9 @@ export default function UserDashboard() {
 
         {/* ESTADISTICAS */}
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+
+          {/* MIS RESERVAS */}
 
           <div className="bg-white rounded-2xl shadow p-6">
 
@@ -94,7 +111,7 @@ export default function UserDashboard() {
             </p>
 
             <p className="text-5xl font-bold text-black mt-2">
-              3
+              {reservasActivas.length}
             </p>
 
             <p className="text-black mt-1">
@@ -103,6 +120,8 @@ export default function UserDashboard() {
 
           </div>
 
+          {/* TOTAL RESERVAS */}
+
           <div className="bg-white rounded-2xl shadow p-6">
 
             <p className="text-black text-sm font-medium">
@@ -110,27 +129,11 @@ export default function UserDashboard() {
             </p>
 
             <p className="text-5xl font-bold text-black mt-2">
-              24
+              {totalReservas}
             </p>
 
             <p className="text-black mt-1">
               En tu historial
-            </p>
-
-          </div>
-
-          <div className="bg-white rounded-2xl shadow p-6">
-
-            <p className="text-black text-sm font-medium">
-              SALDO
-            </p>
-
-            <p className="text-5xl font-bold text-green-600 mt-2">
-              $250
-            </p>
-
-            <p className="text-black mt-1">
-              Disponible en tu cuenta
             </p>
 
           </div>
@@ -250,5 +253,7 @@ export default function UserDashboard() {
       </main>
 
     </div>
+
   );
+
 }

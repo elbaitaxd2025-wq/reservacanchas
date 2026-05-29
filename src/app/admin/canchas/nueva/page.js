@@ -1,5 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
-/* eslint-disable react/jsx-no-comment-textnodes */
 'use client';
 
 import { useState } from 'react';
@@ -7,333 +5,266 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 
 export default function NuevaCancha() {
-
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
 
-  // ARCHIVO IMAGEN
-  const [archivoImagen, setArchivoImagen] = useState(null);
+  const [imagenes, setImagenes] = useState([]);
 
   const [formData, setFormData] = useState({
-
     nombre: '',
     descripcion: '',
     precio: '',
-    imagen: '',
+    hora_inicio: '08:00',
+    hora_fin: '22:00',
     estado: true,
-
   });
 
-  const handleSubmit = async (e) => {
+  // Agregar imágenes
+  const handleImagenes = (e) => {
+    const files = Array.from(e.target.files);
 
+    const nuevasImagenes = files.map((file) => ({
+      archivo: file,
+      descripcion: '',
+    }));
+
+    setImagenes((prev) => [...prev, ...nuevasImagenes]);
+  };
+
+  // Cambiar descripción de imagen
+  const handleDescripcionImagen = (index, value) => {
+    const nuevas = [...imagenes];
+    nuevas[index].descripcion = value;
+    setImagenes(nuevas);
+  };
+
+  // Eliminar imagen
+  const eliminarImagen = (index) => {
+    setImagenes((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  // Crear Cancha
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.nombre || !formData.precio) {
+      alert('Nombre y precio son obligatorios');
+      return;
+    }
 
     setLoading(true);
 
     try {
+      // Crear Cancha
+      const { data: canchaData, error: canchaError } = await supabase
+        .from('canchas')
+        .insert([{
+          nombre: formData.nombre,
+          descripcion: formData.descripcion,
+          precio: parseFloat(formData.precio),
+          hora_inicio: formData.hora_inicio,
+          hora_fin: formData.hora_fin,
+          estado: formData.estado,
+        }])
+        .select()
+        .single();
 
-      let imageUrl = '';
+      if (canchaError) {
+        console.error(canchaError);
+        alert(canchaError.message);
+        return;
+      }
 
-      // SUBIR IMAGEN A SUPABASE
+      const canchaId = canchaData.canchas_id; // ← Usar canchas_id
 
-      if (archivoImagen) {
+      // Subir imágenes
+      for (const item of imagenes) {
+        const nombreArchivo = `${Date.now()}-${item.archivo.name}`;
 
-        const nombreArchivo =
-          `${Date.now()}-${archivoImagen.name}`;
-
-        const { error: uploadError } =
-          await supabase.storage
-            .from('canchas')
-            .upload(
-              nombreArchivo,
-              archivoImagen
-            );
+        const { error: uploadError } = await supabase.storage
+          .from('canchas')
+          .upload(nombreArchivo, item.archivo);
 
         if (uploadError) {
-
-          console.log(uploadError);
-
-          alert(
-            'Error subiendo imagen'
-          );
-
-          setLoading(false);
-
-          return;
+          console.error(uploadError);
+          alert('Error al subir imagen');
+          continue;
         }
 
-        // OBTENER URL PUBLICA
-
-        const {
-          data: publicUrlData
-        } = supabase.storage
+        const { data: publicUrlData } = supabase.storage
           .from('canchas')
           .getPublicUrl(nombreArchivo);
 
-        imageUrl =
-          publicUrlData.publicUrl;
+        const { error: imagenError } = await supabase
+          .from('cancha_imagenes')
+          .insert({
+            cancha_id: canchaId,
+            imagen_url: publicUrlData.publicUrl,
+            descripcion: item.descripcion,
+          });
+
+        if (imagenError) console.error(imagenError);
       }
 
-      // INSERTAR CANCHA
-
-      const { error } = await supabase
-        .from('canchas')
-        .insert([{
-
-          nombre: formData.nombre,
-
-          descripcion:
-            formData.descripcion,
-
-          precio:
-            parseFloat(formData.precio),
-
-          imagen: imageUrl || null,
-
-          estado: formData.estado,
-
-        }]);
-
-      if (error) throw error;
-
-      alert(
-        'Cancha creada correctamente'
-      );
-
+      alert('¡Cancha creada correctamente!');
       router.push('/admin/canchas');
 
     } catch (error) {
-
       console.error(error);
-
-      alert(
-        'Error al crear la cancha'
-      );
-
+      alert('Ocurrió un error al crear la cancha');
     } finally {
-
       setLoading(false);
     }
   };
 
   return (
-
-    <div className="min-h-screen bg-gray-50 p-6">
-
-      <div className="max-w-2xl mx-auto">
-
-        {/* BOTÓN RETROCEDER */}
-
+    <div className="min-h-screen bg-gray-100 p-6 md:p-10">
+      <div className="max-w-5xl mx-auto bg-white rounded-3xl shadow-xl p-8">
         <button
           onClick={() => router.back()}
-          className="mb-6 bg-gray-700 hover:bg-gray-800 text-white px-5 py-2 rounded-lg"
+          className="mb-6 bg-gray-700 hover:bg-gray-800 text-white px-5 py-2 rounded-xl flex items-center gap-2"
         >
-
           ← Retroceder
-
         </button>
 
-        <div className="bg-white rounded-2xl shadow p-8">
+        <h1 className="text-4xl font-bold text-black mb-8">Nueva Cancha</h1>
 
-          <h1 className="text-3xl font-bold mb-8 text-black">
-
-            Nueva Cancha
-
-          </h1>
-
-          <form
-            onSubmit={handleSubmit}
-            className="space-y-6"
-          >
-
-            {/* NOMBRE */}
-
+        <form onSubmit={handleSubmit} className="space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-
-              <label className="block text-sm font-medium mb-2 text-black">
-
-                Nombre
-
-              </label>
-
+              <label className="block mb-2 font-semibold text-black">Nombre</label>
               <input
                 type="text"
                 required
-                className="w-full border rounded-lg px-4 py-3 text-black"
                 value={formData.nombre}
-                onChange={(e) =>
-                  setFormData({
-
-                    ...formData,
-                    nombre: e.target.value
-
-                  })
-                }
+                onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+                className="w-full border p-4 rounded-2xl"
               />
-
             </div>
 
-            {/* DESCRIPCION */}
-
             <div>
-
-              <label className="block text-sm font-medium mb-2 text-black">
-
-                Descripción
-
-              </label>
-
-              <textarea
-                className="w-full border rounded-lg px-4 py-3 h-28 text-black"
-                value={formData.descripcion}
-                onChange={(e) =>
-                  setFormData({
-
-                    ...formData,
-                    descripcion: e.target.value
-
-                  })
-                }
-              />
-
-            </div>
-
-            {/* PRECIO */}
-
-            <div>
-
-              <label className="block text-sm font-medium mb-2 text-black">
-
-                Precio por hora (Bs.)
-
-              </label>
-
+              <label className="block mb-2 font-semibold text-black">Precio por hora (Bs.)</label>
               <input
                 type="number"
                 step="0.01"
                 required
-                className="w-full border rounded-lg px-4 py-3 text-black"
                 value={formData.precio}
-                onChange={(e) =>
-                  setFormData({
-
-                    ...formData,
-                    precio: e.target.value
-
-                  })
-                }
+                onChange={(e) => setFormData({ ...formData, precio: e.target.value })}
+                className="w-full border p-4 rounded-2xl"
               />
-
             </div>
+          </div>
 
-            {/* SUBIR IMAGEN */}
+          <div>
+            <label className="block mb-2 font-semibold text-black">Descripción General</label>
+            <textarea
+              value={formData.descripcion}
+              onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })}
+              rows={4}
+              className="w-full border p-4 rounded-2xl"
+            />
+          </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-
-              <label className="block text-sm font-medium mb-2 text-black">
-
-                Subir Imagen
-
-              </label>
-
+              <label className="block mb-2 font-semibold text-black">Hora de Inicio</label>
               <input
-                type="file"
-                accept="image/*"
-                className="w-full border rounded-lg px-4 py-3 text-black"
-                onChange={(e) =>
-                  setArchivoImagen(
-                    e.target.files[0]
-                  )
-                }
+                type="time"
+                value={formData.hora_inicio}
+                onChange={(e) => setFormData({ ...formData, hora_inicio: e.target.value })}
+                className="w-full border p-4 rounded-2xl"
               />
-
             </div>
+            <div>
+              <label className="block mb-2 font-semibold text-black">Hora de Fin</label>
+              <input
+                type="time"
+                value={formData.hora_fin}
+                onChange={(e) => setFormData({ ...formData, hora_fin: e.target.value })}
+                className="w-full border p-4 rounded-2xl"
+              />
+            </div>
+          </div>
 
-            {/* PREVISUALIZACION */}
+          {/* Subir Imágenes */}
+          <div>
+            <label className="block mb-2 font-semibold text-black">Subir Imágenes</label>
+            <input
+              type="file"
+              multiple
+              accept="image/*"
+              onChange={handleImagenes}
+              className="w-full border p-4 rounded-2xl"
+            />
+          </div>
 
-            {archivoImagen && (
+          {/* Vista Previa de Imágenes */}
+          {imagenes.length > 0 && (
+            <div>
+              <h2 className="text-2xl font-bold mb-6">Vista Previa de Imágenes</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {imagenes.map((item, index) => (
+                  <div key={index} className="border rounded-2xl p-5 bg-gray-50">
+                    <img
+                      src={URL.createObjectURL(item.archivo)}
+                      alt={`Imagen ${index + 1}`}
+                      className="w-full h-64 object-cover rounded-xl"
+                    />
 
-              <div>
+                    <div className="mt-4">
+                      <label className="block text-sm font-medium mb-2 text-black">
+                        Descripción de esta imagen
+                      </label>
+                      <textarea
+                        placeholder="Ej: Vista principal de la cancha sintética..."
+                        value={item.descripcion}
+                        onChange={(e) => handleDescripcionImagen(index, e.target.value)}
+                        className="w-full border rounded-xl p-4 h-28"
+                      />
+                    </div>
 
-                <p className="mb-2 text-black font-semibold">
-
-                  Vista previa
-
-                </p>
-
-                // eslint-disable-next-line @next/next/no-img-element, @next/next/no-img-element
-                <img
-                  src={URL.createObjectURL(
-                    archivoImagen
-                  )}
-                  alt="Preview"
-                  className="w-full h-64 object-cover rounded-xl border"
-                />
-
+                    <button
+                      type="button"
+                      onClick={() => eliminarImagen(index)}
+                      className="mt-4 bg-red-600 hover:bg-red-700 text-white px-6 py-2.5 rounded-xl text-sm font-medium"
+                    >
+                      Eliminar Imagen
+                    </button>
+                  </div>
+                ))}
               </div>
-
-            )}
-
-            {/* ESTADO */}
-
-            <div className="flex items-center gap-2 text-black">
-
-              <input
-                type="checkbox"
-                checked={formData.estado}
-                onChange={(e) =>
-                  setFormData({
-
-                    ...formData,
-                    estado: e.target.checked
-
-                  })
-                }
-              />
-
-              <label>
-
-                Activa
-
-              </label>
-
             </div>
+          )}
 
-            {/* BOTONES */}
+          {/* Estado */}
+          <div className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              checked={formData.estado}
+              onChange={(e) => setFormData({ ...formData, estado: e.target.checked })}
+            />
+            <label className="font-medium text-black">Cancha Activa</label>
+          </div>
 
-            <div className="flex gap-4 pt-6">
-
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="flex-1 py-3 border rounded-lg text-black hover:bg-gray-100"
-              >
-
-                Cancelar
-
-              </button>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex-1 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
-              >
-
-                {loading
-                  ? 'Guardando...'
-                  : 'Guardar Cancha'}
-
-              </button>
-
-            </div>
-
-          </form>
-
-        </div>
-
+          {/* Botones */}
+          <div className="flex gap-4 pt-6">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="flex-1 py-3 border border-gray-300 rounded-2xl text-black hover:bg-gray-100 font-medium"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex-1 py-3 bg-green-600 hover:bg-green-700 text-white rounded-2xl font-semibold disabled:opacity-50"
+            >
+              {loading ? 'Guardando Cancha...' : 'Crear Cancha'}
+            </button>
+          </div>
+        </form>
       </div>
-
     </div>
   );
 }
