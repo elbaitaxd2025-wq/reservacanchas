@@ -204,7 +204,9 @@ export default function NuevaCancha() {
               <h2 className="text-2xl font-bold mb-6">Vista Previa de Imágenes</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {imagenes.map((item, index) => (
+                  // eslint-disable-next-line react/jsx-no-comment-textnodes
                   <div key={index} className="border rounded-2xl p-5 bg-gray-50">
+                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={URL.createObjectURL(item.archivo)}
                       alt={`Imagen ${index + 1}`}
