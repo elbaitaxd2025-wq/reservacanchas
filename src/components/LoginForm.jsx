@@ -226,7 +226,7 @@ export default function LoginPage() {
             {/* FOOTER */}
 
             <p className="text-center text-gray-500 mt-8 text-sm">
-              Sistema de Reservas Deportivas © 2026
+              Sistema de Reservas Deportivas © 2026 siuuuu
             </p>
 
           </div>

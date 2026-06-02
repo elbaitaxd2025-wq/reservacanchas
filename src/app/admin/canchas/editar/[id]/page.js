@@ -18,9 +18,26 @@ export default function EditarCancha() {
   const [loading, setLoading] = useState(false);
 
   const [imagenes, setImagenes] = useState([]);
+  const [duenos, setDuenos] = useState([]);
+  const [usuarioId, setUsuarioId] = useState('');
 
   useEffect(() => {
+    obtenerDuenos();
     obtenerCancha();
+    async function obtenerDuenos() {
+  const { data, error } = await supabase
+    .from('usuarios')
+    .select('usuarios_id, nombre')
+    .eq('rol', 'dueno')
+    .order('nombre');
+
+  if (error) {
+    console.error(error);
+    return;
+  }
+
+  setDuenos(data || []);
+}
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -43,6 +60,7 @@ export default function EditarCancha() {
     setHoraInicio(data.hora_inicio || '08:00');
     setHoraFin(data.hora_fin || '22:00');
     setEstado(data.estado);
+    setUsuarioId(data.usuario_id || '');
 
     // Imágenes
     const { data: imagenesData, error: imagenesError } = await supabase
@@ -161,27 +179,63 @@ export default function EditarCancha() {
 
         <form onSubmit={actualizarCancha} className="space-y-8">
           {/* Campos principales */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block mb-2 font-semibold text-black">Nombre</label>
-              <input
-                type="text"
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
-                className="w-full border p-4 rounded-2xl"
-              />
-            </div>
+         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
-            <div>
-              <label className="block mb-2 font-semibold text-black">Precio por Hora (Bs.)</label>
-              <input
-                type="number"
-                value={precio}
-                onChange={(e) => setPrecio(e.target.value)}
-                className="w-full border p-4 rounded-2xl"
-              />
-            </div>
-          </div>
+  {/* Nombre */}
+  <div>
+    <label className="block mb-2 font-semibold text-black">
+      Nombre
+    </label>
+
+    <input
+      type="text"
+      value={nombre}
+      onChange={(e) => setNombre(e.target.value)}
+      className="w-full border p-4 rounded-2xl"
+    />
+  </div>
+
+  {/* Precio */}
+  <div>
+    <label className="block mb-2 font-semibold text-black">
+      Precio por Hora (Bs.)
+    </label>
+
+    <input
+      type="number"
+      value={precio}
+      onChange={(e) => setPrecio(e.target.value)}
+      className="w-full border p-4 rounded-2xl"
+    />
+  </div>
+
+  {/* Dueño */}
+  <div>
+    <label className="block mb-2 font-semibold text-black">
+      Dueño de la Cancha
+    </label>
+
+    <select
+      value={usuarioId}
+      onChange={(e) => setUsuarioId(e.target.value)}
+      className="w-full border p-4 rounded-2xl"
+    >
+      <option value="">
+        Sin dueño
+      </option>
+
+      {duenos.map((dueno) => (
+        <option
+          key={dueno.usuarios_id}
+          value={dueno.usuarios_id}
+        >
+          {dueno.nombre}
+        </option>
+      ))}
+    </select>
+  </div>
+
+</div>
 
           <div>
             <label className="block mb-2 font-semibold text-black">Descripción General</label>

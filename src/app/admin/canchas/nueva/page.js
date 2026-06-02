@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import { useState } from 'react';
+import { useState , useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 
@@ -12,13 +12,39 @@ export default function NuevaCancha() {
 
   const [imagenes, setImagenes] = useState([]);
 
+  const [duenos, setDuenos] = useState([]);
+
+  useEffect(() => {
+  // eslint-disable-next-line react-hooks/immutability
+  obtenerDuenos();
+}, []);
+
+async function obtenerDuenos() {
+  const { data, error } = await supabase
+    .from('usuarios')
+    .select('usuarios_id, nombre')
+    .eq('rol', 'dueno')
+    .order('nombre');
+
+  if (error) {
+    console.error(error);
+    return;
+  }
+
+  setDuenos(data || []);
+}
+
+
   const [formData, setFormData] = useState({
+
+
     nombre: '',
     descripcion: '',
     precio: '',
     hora_inicio: '08:00',
     hora_fin: '22:00',
     estado: true,
+    usuario_id: '',
   });
 
   // Agregar imágenes
@@ -66,6 +92,7 @@ export default function NuevaCancha() {
           hora_inicio: formData.hora_inicio,
           hora_fin: formData.hora_fin,
           estado: formData.estado,
+          usuario_id: parseInt(formData.usuario_id),
         }])
         .select()
         .single();
@@ -155,6 +182,36 @@ export default function NuevaCancha() {
               />
             </div>
           </div>
+          <div>
+  <label className="block mb-2 font-semibold text-black">
+    Dueño de la Cancha
+  </label>
+
+  <select
+    required
+    value={formData.usuario_id}
+    onChange={(e) =>
+      setFormData({
+        ...formData,
+        usuario_id: e.target.value,
+      })
+    }
+    className="w-full border p-4 rounded-2xl"
+  >
+    <option value="">
+      Seleccione un dueño
+    </option>
+
+    {duenos.map((dueno) => (
+      <option
+        key={dueno.usuarios_id}
+        value={dueno.usuarios_id}
+      >
+        {dueno.nombre}
+      </option>
+    ))}
+  </select>
+</div>
 
           <div>
             <label className="block mb-2 font-semibold text-black">Descripción General</label>
