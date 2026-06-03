@@ -127,7 +127,9 @@ Mis Canchas
             src={
               cancha.cancha_imagenes?.[0]?.imagen_url ||
               '/placeholder-cancha.jpg'
+              
             }
+            sizes="(max-width: 768px) 100vw, 33vw"
             alt={cancha.nombre}
             className="w-full h-56 object-cover"
           />

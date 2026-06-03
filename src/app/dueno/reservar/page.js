@@ -38,9 +38,15 @@ export default function ReservarMisCanchasPage() {
       }
 
       // Traer SOLO las canchas del dueño
-      const { data, error } = await supabase
-        .from('canchas')
-        .select('*')
+     const { data, error } = await supabase
+  .from('canchas')
+  .select(`
+    *,
+    cancha_imagenes (
+      imagen_id,
+      imagen_url
+    )
+  `)
         .eq('usuario_id', usuarioDB.usuarios_id)
         .eq('estado', true)
         .order('nombre');
@@ -106,11 +112,12 @@ export default function ReservarMisCanchasPage() {
 
                   <Image
                     src={
+                      cancha.cancha_imagenes?.[0]?.imagen_url ||
                       cancha.portada_url ||
-                      cancha.imagen ||
-                      'https://via.placeholder.com/600x400'
-                    }
+                      '/cancha-default.jpg'
+                      }
                     alt={cancha.nombre}
+                     sizes="(max-width: 768px) 100vw, 33vw"
                     fill
                     className="object-cover"
                   />

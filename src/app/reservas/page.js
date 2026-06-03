@@ -19,7 +19,10 @@ export default function ReservasPage() {
 
       const { data, error } = await supabase
         .from('canchas')
-        .select('*')
+        .select(`*,
+         cancha_imagenes (
+         imagen_id,
+         imagen_url)`)
         .eq('estado', true)
         .order('nombre');
 
@@ -93,15 +96,16 @@ export default function ReservasPage() {
 
               <div className="relative w-full h-64 bg-black">
 
-                <Image
-                  src={
-                    cancha.imagen ||
-                    'https://via.placeholder.com/600x400'
-                  }
-                  alt={cancha.nombre}
-                  fill
-                  className="object-cover"
-                />
+              <Image
+              src={
+              cancha.cancha_imagenes?.[0]?.imagen_url ||
+             'https://via.placeholder.com/600x400'
+               }
+              alt={cancha.nombre}
+              sizes="(max-width: 768px) 100vw, 33vw"
+              fill
+              className="object-cover"
+              />
 
               </div>
 

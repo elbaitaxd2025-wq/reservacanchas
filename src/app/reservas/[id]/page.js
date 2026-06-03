@@ -173,6 +173,7 @@ export default function ReservaDetallePage() {
               <Image
                 src={imagenPrincipal}
                 alt="Imagen principal de la cancha"
+                sizes="(max-width: 768px) 100vw, 33vw"
                 fill
                 className="object-cover"
               />

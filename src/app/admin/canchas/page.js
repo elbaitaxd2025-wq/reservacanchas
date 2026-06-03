@@ -46,27 +46,50 @@ export default function CanchasPage() {
     }
   }, [user, authLoading]);
 
-  const handleDelete = async (id) => {
-    if (!confirm('¿Estás seguro de eliminar esta cancha?'))
-      return;
+  
+const handleDelete = async (id) => {
+  const confirmar = window.confirm(
+    '¿Seguro que deseas eliminar esta cancha?'
+  );
 
-    try {
-      const { error } = await supabase
-        .from('canchas')
-        .delete()
-        .eq('canchas_id', id);
+  if (!confirmar) return;
 
-      if (error) throw error;
+  try {
+    // Eliminar imágenes
+    await supabase
+      .from('cancha_imagenes')
+      .delete()
+      .eq('cancha_id', id);
 
-      alert('Cancha eliminada correctamente');
+    // Eliminar reservas
+    await supabase
+      .from('reservas')
+      .delete()
+      .eq('cancha_id', id);
 
-      fetchCanchas();
+    // Eliminar cancha
+    const { error } = await supabase
+      .from('canchas')
+      .delete()
+      .eq('canchas_id', id);
 
-    } catch (error) {
+    if (error) {
       console.error(error);
-      alert('Error al eliminar la cancha');
+      alert(error.message);
+      return;
     }
-  };
+
+    alert('Cancha eliminada correctamente');
+
+    setCanchas((prev) =>
+      prev.filter((c) => c.canchas_id !== id)
+    );
+
+  } catch (error) {
+    console.error(error);
+    alert('Error al eliminar la cancha');
+  }
+};
 
   if (authLoading || (loading && user?.role === 'admin')) {
     return (
