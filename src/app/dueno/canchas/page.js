@@ -37,12 +37,19 @@ setLoading(true);
   }
 
   // Obtener las canchas del dueño
-  const { data, error } = await supabase
-    .from('canchas')
-    .select('*')
-    .eq('usuario_id', usuarioDB.usuarios_id)
+    const { data, error } = await supabase
+   .from('canchas')
+   .select(`
+    *,
+    cancha_imagenes (
+      imagen_id,
+      imagen_url
+     )
+     `)
+     .eq('usuario_id', usuarioDB.usuarios_id)
     .order('canchas_id', { ascending: false });
 
+    
   if (error) {
     console.error('Error obteniendo canchas:', error);
     return;

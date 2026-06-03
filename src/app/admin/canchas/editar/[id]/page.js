@@ -153,6 +153,7 @@ export default function EditarCancha() {
         hora_inicio: horaInicio,
         hora_fin: horaFin,
         estado,
+        usuario_id: usuarioId, // 👈 ESTE ES EL QUE TE FALTA
       })
       .eq('canchas_id', params.id);
 
