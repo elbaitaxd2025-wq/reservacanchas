@@ -14,6 +14,7 @@ export default function ReservasDuenoPage() {
     if (user) {
       cargarReservas();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   async function cargarReservas() {
