@@ -12,7 +12,6 @@ export default function AdminDashboard() {
   const [totalCanchas, setTotalCanchas] = useState(0);
   const [reservasHoy, setReservasHoy] = useState(0);
   const [totalUsuarios, setTotalUsuarios] = useState(0);
-  const [ingresos, setIngresos] = useState(0);
 
   useEffect(() => {
     if (!loading && (!user || user.role !== 'admin')) {
@@ -26,7 +25,6 @@ export default function AdminDashboard() {
   }, []);
 
   async function obtenerDatos() {
-
     // TOTAL CANCHAS
     const { count: canchasCount } = await supabase
       .from('canchas')
@@ -51,19 +49,6 @@ export default function AdminDashboard() {
       .select('*', { count: 'exact', head: true });
 
     setTotalUsuarios(usuariosCount || 0);
-
-    // INGRESOS
-    const { data: pagosData } = await supabase
-      .from('pagos')
-      .select('monto');
-
-    let totalIngresos = 0;
-
-    pagosData?.forEach((pago) => {
-      totalIngresos += Number(pago.monto);
-    });
-
-    setIngresos(totalIngresos);
   }
 
   if (loading) {
@@ -82,11 +67,9 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-gray-100 text-black">
-
       {/* Header */}
       <header className="bg-white shadow">
         <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
-          
           <h1 className="text-3xl font-bold text-black">
             Panel Administrador
           </h1>
@@ -111,20 +94,16 @@ export default function AdminDashboard() {
 
       {/* Main */}
       <main className="max-w-7xl mx-auto px-4 py-12">
-
         {/* Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
           {/* Canchas */}
           <div className="bg-white rounded-xl shadow p-6">
             <div className="text-gray-600 text-sm font-bold uppercase">
               Total Canchas
             </div>
-
             <div className="text-5xl font-bold mt-4">
               {totalCanchas}
             </div>
-
             <p className="text-gray-600 mt-2">
               Registradas
             </p>
@@ -135,11 +114,9 @@ export default function AdminDashboard() {
             <div className="text-gray-600 text-sm font-bold uppercase">
               Reservas Hoy
             </div>
-
             <div className="text-5xl font-bold mt-4">
               {reservasHoy}
             </div>
-
             <p className="text-gray-600 mt-2">
               Del día actual
             </p>
@@ -150,44 +127,23 @@ export default function AdminDashboard() {
             <div className="text-gray-600 text-sm font-bold uppercase">
               Usuarios
             </div>
-
             <div className="text-5xl font-bold mt-4">
               {totalUsuarios}
             </div>
-
             <p className="text-gray-600 mt-2">
               Registrados
             </p>
           </div>
-
-          {/* Ingresos */}
-          <div className="bg-white rounded-xl shadow p-6">
-            <div className="text-gray-600 text-sm font-bold uppercase">
-              Ingresos
-            </div>
-
-            <div className="text-5xl font-bold mt-4">
-              Bs. {ingresos}
-            </div>
-
-            <p className="text-gray-600 mt-2">
-              Total generado
-            </p>
-          </div>
-
         </div>
 
         {/* Secciones */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-
           {/* Gestionar Canchas */}
           <div className="bg-white rounded-xl shadow p-6">
             <h2 className="text-2xl font-bold mb-6">
               Gestionar Canchas
             </h2>
-
             <div className="space-y-3">
-
               <button
                 onClick={() => router.push('/admin/canchas')}
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-xl"
@@ -201,7 +157,6 @@ export default function AdminDashboard() {
               >
                 Agregar nueva cancha
               </button>
-
             </div>
           </div>
 
@@ -210,9 +165,7 @@ export default function AdminDashboard() {
             <h2 className="text-2xl font-bold mb-6">
               Gestionar Reservas
             </h2>
-
             <div className="space-y-3">
-
               <button
                 onClick={() => router.push('/admin/reservas')}
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-xl"
@@ -226,7 +179,6 @@ export default function AdminDashboard() {
               >
                 Historial reservas
               </button>
-
             </div>
           </div>
 
@@ -235,9 +187,7 @@ export default function AdminDashboard() {
             <h2 className="text-2xl font-bold mb-6">
               Gestionar Usuarios
             </h2>
-
             <div className="space-y-3">
-
               <button
                 onClick={() => router.push('/admin/usuarios')}
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-xl"
@@ -251,7 +201,6 @@ export default function AdminDashboard() {
               >
                 Gestionar roles
               </button>
-
             </div>
           </div>
 
@@ -260,21 +209,16 @@ export default function AdminDashboard() {
             <h2 className="text-2xl font-bold mb-6">
               Reportes
             </h2>
-
             <div className="space-y-3">
-
               <button
                 onClick={() => router.push('/admin/reportes/ingresos')}
                 className="w-full bg-cyan-600 hover:bg-cyan-700 text-white py-4 rounded-xl"
               >
                 Reporte ingresos
               </button>
-
             </div>
           </div>
-
         </div>
-
       </main>
     </div>
   );

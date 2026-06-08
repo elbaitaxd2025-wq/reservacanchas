@@ -1,3 +1,4 @@
+/* eslint-disable jsx-a11y/alt-text */
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
@@ -9,27 +10,35 @@ export default function EditarCancha() {
   const params = useParams();
   const router = useRouter();
 
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  // Campos principales
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
-  const [precio, setPrecio] = useState('');
+  const [precio, setPrecio] = useState('');           // Precio hora completa
+  const [montoReserva, setMontoReserva] = useState(''); // Seña / Reserva
   const [horaInicio, setHoraInicio] = useState('08:00');
   const [horaFin, setHoraFin] = useState('22:00');
   const [estado, setEstado] = useState(true);
-  const [loading, setLoading] = useState(false);
+
+  // QRs
+  const [qrReservaActual, setQrReservaActual] = useState(null);
+  const [qrCompletoActual, setQrCompletoActual] = useState(null);
+  
+  const [qrReservaNuevo, setQrReservaNuevo] = useState(null);
+  const [qrCompletoNuevo, setQrCompletoNuevo] = useState(null);
+
+  const [qrReservaPreview, setQrReservaPreview] = useState(null);
+  const [qrCompletoPreview, setQrCompletoPreview] = useState(null);
 
   const [imagenes, setImagenes] = useState([]);
-  const [duenos, setDuenos] = useState([]);
-  const [usuarioId, setUsuarioId] = useState('');
 
   useEffect(() => {
-   
     obtenerCancha();
-  
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function obtenerCancha() {
-    // Cancha
     const { data, error } = await supabase
       .from('canchas')
       .select('*')
@@ -44,22 +53,40 @@ export default function EditarCancha() {
     setNombre(data.nombre || '');
     setDescripcion(data.descripcion || '');
     setPrecio(data.precio || '');
+    setMontoReserva(data.monto_reserva || '');
     setHoraInicio(data.hora_inicio || '08:00');
     setHoraFin(data.hora_fin || '22:00');
-    setEstado(data.estado);
+    setEstado(data.estado ?? true);
 
-    // Imágenes
-    const { data: imagenesData, error: imagenesError } = await supabase
+    setQrReservaActual(data.qr_reserva);
+    setQrCompletoActual(data.qr_completo);
+
+    // Cargar imágenes
+    const { data: imagenesData } = await supabase
       .from('cancha_imagenes')
       .select('*')
       .eq('cancha_id', params.id)
       .order('imagen_id', { ascending: true });
 
-    if (imagenesError) console.error(imagenesError);
-    else setImagenes(imagenesData || []);
+    setImagenes(imagenesData || []);
   }
 
-  // Subir imágenes
+  // Manejo de nuevos QRs (vista previa)
+  const handleQrReservaChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setQrReservaNuevo(file);
+    setQrReservaPreview(URL.createObjectURL(file));
+  };
+
+  const handleQrCompletoChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setQrCompletoNuevo(file);
+    setQrCompletoPreview(URL.createObjectURL(file));
+  };
+
+  // Subir imágenes (ya existente)
   async function handleUpload(e) {
     const files = Array.from(e.target.files);
     if (files.length === 0) return;
@@ -75,81 +102,79 @@ export default function EditarCancha() {
 
       if (uploadError) {
         console.error(uploadError);
-        alert('Error al subir imagen');
         continue;
       }
 
-      const { data: urlData } = supabase.storage
-        .from('canchas')
-        .getPublicUrl(fileName);
+      const { data: urlData } = supabase.storage.from('canchas').getPublicUrl(fileName);
 
-      const { error: insertError } = await supabase
-        .from('cancha_imagenes')
-        .insert({
-          cancha_id: params.id,
-          imagen_url: urlData.publicUrl,
-          descripcion: '',
-        });
-
-      if (insertError) console.error(insertError);
+      await supabase.from('cancha_imagenes').insert({
+        cancha_id: params.id,
+        imagen_url: urlData.publicUrl,
+        descripcion: '',
+      });
     }
 
-    obtenerCancha(); // Recargar imágenes
+    obtenerCancha();
     setLoading(false);
-    alert('Imágenes subidas correctamente');
   }
 
-  // Actualizar descripción
-  async function actualizarDescripcion(imagen_id, nuevaDescripcion) {
-    const { error } = await supabase
-      .from('cancha_imagenes')
-      .update({ descripcion: nuevaDescripcion })
-      .eq('imagen_id', imagen_id);
-
-    if (error) console.error(error);
-  }
-
-  // Eliminar imagen
-  async function eliminarImagen(imagen_id) {
-    if (!confirm('¿Estás seguro de eliminar esta imagen?')) return;
-
-    const { error } = await supabase
-      .from('cancha_imagenes')
-      .delete()
-      .eq('imagen_id', imagen_id);
-
-    if (error) {
-      console.error(error);
-      alert('Error al eliminar la imagen');
-    } else {
-      setImagenes(prev => prev.filter(img => img.imagen_id !== imagen_id));
-    }
-  }
-
-  // Actualizar cancha principal
   async function actualizarCancha(e) {
     e.preventDefault();
+    setSaving(true);
+
+    let qrReservaUrl = qrReservaActual;
+    let qrCompletoUrl = qrCompletoActual;
+
+    // Subir nuevo QR Reserva
+    if (qrReservaNuevo) {
+      const fileName = `qr_reserva/${params.id}/${Date.now()}-${qrReservaNuevo.name}`;
+      const { data: uploadData } = await supabase.storage
+        .from('canchas')
+        .upload(fileName, qrReservaNuevo);
+
+      if (uploadData) {
+        const { data: urlData } = supabase.storage.from('canchas').getPublicUrl(fileName);
+        qrReservaUrl = urlData.publicUrl;
+      }
+    }
+
+    // Subir nuevo QR Completo
+    if (qrCompletoNuevo) {
+      const fileName = `qr_completo/${params.id}/${Date.now()}-${qrCompletoNuevo.name}`;
+      const { data: uploadData } = await supabase.storage
+        .from('canchas')
+        .upload(fileName, qrCompletoNuevo);
+
+      if (uploadData) {
+        const { data: urlData } = supabase.storage.from('canchas').getPublicUrl(fileName);
+        qrCompletoUrl = urlData.publicUrl;
+      }
+    }
 
     const { error } = await supabase
-  .from('canchas')
-  .update({
-    nombre,
-    descripcion,
-    precio,
-    hora_inicio: horaInicio,
-    hora_fin: horaFin,
-    estado,
-  })//E ES EL QUE TE FALTA
-      
+      .from('canchas')
+      .update({
+        nombre,
+        descripcion,
+        precio,
+        monto_reserva: montoReserva,
+        hora_inicio: horaInicio,
+        hora_fin: horaFin,
+        estado,
+        qr_reserva: qrReservaUrl,
+        qr_completo: qrCompletoUrl,
+      })
       .eq('canchas_id', params.id);
 
     if (error) {
-    console.error(error);
-    alert(error.message);
+      console.error(error);
+      alert('Error al actualizar la cancha');
     } else {
       alert('Cancha actualizada correctamente');
       router.push('/dueno/canchas');
     }
+
+    setSaving(false);
   }
 
   return (
@@ -165,41 +190,42 @@ export default function EditarCancha() {
         <h1 className="text-4xl font-bold text-black mb-8">Editar Cancha</h1>
 
         <form onSubmit={actualizarCancha} className="space-y-8">
-          {/* Campos principales */}
-         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Información básica */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block mb-2 font-semibold text-black">Nombre</label>
+              <input
+                type="text"
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                className="w-full border p-4 rounded-2xl"
+                required
+              />
+            </div>
 
-  {/* Nombre */}
-  <div>
-    <label className="block mb-2 font-semibold text-black">
-      Nombre
-    </label>
+            <div>
+              <label className="block mb-2 font-semibold text-black">Precio por Hora (Bs.)</label>
+              <input
+                type="number"
+                value={precio}
+                onChange={(e) => setPrecio(e.target.value)}
+                className="w-full border p-4 rounded-2xl"
+                required
+              />
+            </div>
 
-    <input
-      type="text"
-      value={nombre}
-      onChange={(e) => setNombre(e.target.value)}
-      className="w-full border p-4 rounded-2xl"
-    />
-  </div>
-
-  {/* Precio */}
-  <div>
-    <label className="block mb-2 font-semibold text-black">
-      Precio por Hora (Bs.)
-    </label>
-
-    <input
-      type="number"
-      value={precio}
-      onChange={(e) => setPrecio(e.target.value)}
-      className="w-full border p-4 rounded-2xl"
-    />
-  </div>
-
-  {/* Dueño */}
-
-
-</div>
+            <div>
+              <label className="block mb-2 font-semibold text-black">Monto de Reserva / Seña (Bs.)</label>
+              <input
+                type="number"
+                value={montoReserva}
+                onChange={(e) => setMontoReserva(e.target.value)}
+                className="w-full border p-4 rounded-2xl"
+                placeholder="20"
+                required
+              />
+            </div>
+          </div>
 
           <div>
             <label className="block mb-2 font-semibold text-black">Descripción General</label>
@@ -241,7 +267,44 @@ export default function EditarCancha() {
             <label className="text-black font-medium">Cancha Activa</label>
           </div>
 
-          {/* Subir Imágenes */}
+          {/* Sección QR */}
+          <div className="bg-gray-50 p-6 rounded-2xl border">
+            <h2 className="text-2xl font-bold mb-6">Códigos QR de Pago</h2>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* QR Reserva */}
+              <div>
+                <label className="block mb-2 font-semibold">QR Reserva (Seña)</label>
+                {qrReservaActual && !qrReservaPreview && (
+                  <img src={qrReservaActual} alt="QR Actual Reserva" className="w-40 h-40 object-contain border rounded-xl mb-3" />
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleQrReservaChange}
+                  className="w-full border p-3 rounded-xl"
+                />
+                {qrReservaPreview && <img src={qrReservaPreview} className="mt-4 w-40 h-40 object-contain border rounded-xl" />}
+              </div>
+
+              {/* QR Completo */}
+              <div>
+                <label className="block mb-2 font-semibold">QR Pago Completo</label>
+                {qrCompletoActual && !qrCompletoPreview && (
+                  <img src={qrCompletoActual} alt="QR Actual Completo" className="w-40 h-40 object-contain border rounded-xl mb-3" />
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleQrCompletoChange}
+                  className="w-full border p-3 rounded-xl"
+                />
+                {qrCompletoPreview && <img src={qrCompletoPreview} className="mt-4 w-40 h-40 object-contain border rounded-xl" />}
+              </div>
+            </div>
+          </div>
+
+          {/* Subir Imágenes y Galería (sin cambios) */}
           <div>
             <label className="block mb-2 font-semibold text-black">Agregar Nuevas Imágenes</label>
             <input
@@ -254,26 +317,19 @@ export default function EditarCancha() {
             {loading && <p className="text-blue-600 mt-2">Subiendo imágenes...</p>}
           </div>
 
-          {/* Galería Editable */}
           <div>
             <h2 className="text-2xl font-bold mb-6">Galería de Imágenes</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {imagenes.map((img) => (
                 <div key={img.imagen_id} className="border rounded-2xl p-5 bg-gray-50">
-                  <img
-                    src={img.imagen_url}
-                    alt=""
-                    className="w-full h-64 object-cover rounded-xl"
-                  />
-
+                  <img src={img.imagen_url} alt="" className="w-full h-64 object-cover rounded-xl" />
                   <textarea
                     defaultValue={img.descripcion || ''}
                     onBlur={(e) => actualizarDescripcion(img.imagen_id, e.target.value)}
-                    placeholder="Escribe una descripción para esta imagen..."
+                    placeholder="Descripción de la imagen..."
                     className="w-full mt-4 border rounded-xl p-4 text-black"
                     rows={3}
                   />
-
                   <button
                     type="button"
                     onClick={() => eliminarImagen(img.imagen_id)}
@@ -290,13 +346,14 @@ export default function EditarCancha() {
           <div className="flex gap-4 pt-6">
             <button
               type="submit"
-              className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-2xl font-semibold"
+              disabled={saving}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-2xl font-semibold disabled:opacity-70"
             >
-              Guardar Cambios
+              {saving ? 'Guardando...' : 'Guardar Cambios'}
             </button>
             <button
               type="button"
-              onClick={() => router.push('/admin/canchas')}
+              onClick={() => router.push('/dueno/canchas')}
               className="bg-gray-500 hover:bg-gray-600 text-white px-8 py-3 rounded-2xl font-semibold"
             >
               Cancelar
