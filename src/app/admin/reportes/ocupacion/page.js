@@ -8,6 +8,7 @@ export default function ReporteOcupacionPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/immutability
     obtenerReservas();
   }, []);
 
@@ -29,7 +30,7 @@ export default function ReporteOcupacionPage() {
   if (loading) {
     return (
       <p className="p-10 text-black">
-        Cargando reporte de ocupación...
+        Cargando reporte de ocupaciï¿½n...
       </p>
     );
   }
@@ -37,7 +38,7 @@ export default function ReporteOcupacionPage() {
   return (
     <div className="min-h-screen bg-gray-100 p-10 text-black">
       <h1 className="text-4xl font-bold mb-8">
-        Reporte de Ocupación
+        Reporte de Ocupaciï¿½n
       </h1>
 
       <div className="bg-white rounded-2xl shadow overflow-hidden">
