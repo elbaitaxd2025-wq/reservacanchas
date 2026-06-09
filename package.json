@@ -11,7 +11,8 @@
   "dependencies": {
     "@mui/icons-material": "^9.0.1",
     "@mui/material": "^9.0.1",
-    "@supabase/supabase-js": "^2.106.0",
+    "@supabase/ssr": "^0.12.0",
+    "@supabase/supabase-js": "^2.108.0",
     "@tanstack/react-table": "^8.21.3",
     "material-react-table": "^3.2.1",
     "next": "16.2.6",
