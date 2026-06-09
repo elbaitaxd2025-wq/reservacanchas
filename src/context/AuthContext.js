@@ -9,70 +9,54 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // Cargar usuario desde localStorage al iniciar
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setUser(JSON.parse(storedUser));
     }
     setLoading(false);
   }, []);
 
   const login = async (email, password) => {
-    // --- ADVERTENCIA DE SEGURIDAD CRÍTICA ---
-    // Almacenar y consultar contraseñas en texto plano como se hace aquí es una vulnerabilidad de seguridad MAYOR.
-    // Para producción, DEBES usar los métodos de autenticación integrados de Supabase (ej. supabase.auth.signInWithPassword)
-    // que manejan el hash de contraseñas, el almacenamiento seguro y los flujos de autenticación.
-    const { data, error } = await supabase
-      .from('usuarios')
-      .select('usuarios_id, nombre, email, rol')
-      .eq('email', email)
-      .eq('password', password)
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from('usuarios')
+        .select('usuarios_id, nombre, email, rol')
+        .eq('email', email)
+        .eq('password', password)
+        .single();
 
-    if (error || !data) {
-      throw new Error('Correo o contraseña incorrectos');
+      if (error || !data) {
+        throw new Error('Correo o contraseña incorrectos');
+      }
+
+      const userData = {
+        id: data.usuarios_id,
+        nombre: data.nombre,
+        email: data.email,
+        role: data.rol,
+        loginTime: new Date().toISOString(),
+      };
+
+      localStorage.setItem('user', JSON.stringify(userData));
+      setUser(userData);
+      return userData;
+
+    } catch (err) {
+      console.error(err);
+      throw err;
     }
-
-    const userData = {
-      id: data.usuarios_id,
-      nombre: data.nombre,
-      email: data.email,
-      role: data.rol,
-      loginTime: new Date().toISOString(),
-    };
-
-    localStorage.setItem('user', JSON.stringify(userData));
-    setUser(userData);
-    return userData;
-  };
-
-  const register = async (nombre, email, password) => {
-    // --- ADVERTENCIA DE SEGURIDAD CRÍTICA ---
-    // Almacenar contraseñas en texto plano como se hace aquí es una vulnerabilidad de seguridad MAYOR.
-    // Para producción, DEBES usar los métodos de autenticación integrados de Supabase (ej. supabase.auth.signUp)
-    // que manejan el hash de contraseñas y el almacenamiento seguro.
-    const { data, error } = await supabase
-      .from('usuarios')
-      .insert([
-        { nombre, email, password, rol: 'user' }
-      ])
-      .select()
-      .single();
-
-    if (error) {
-      throw new Error(error.message || 'Error al registrar el usuario');
-    }
-    return data;
   };
 
   const logout = () => {
     localStorage.removeItem('user');
     setUser(null);
+    window.location.href = '/login'; // Forzar redirección limpia
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register: null, logout }}>
       {children}
     </AuthContext.Provider>
   );
