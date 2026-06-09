@@ -36,6 +36,8 @@ export default function LoginPage() {
 
       const user = await login(email, password);
 
+     alert(JSON.stringify(user));
+
       if (user.role === 'admin') {
 
         router.push('/admin');
