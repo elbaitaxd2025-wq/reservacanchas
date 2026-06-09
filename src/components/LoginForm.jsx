@@ -36,7 +36,9 @@ export default function LoginPage() {
 
       const user = await login(email, password);
 
-     alert(JSON.stringify(user));
+      alert("login correcto");
+
+      window.location.href = '/admin';
 
       if (user.role === 'admin') {
 
