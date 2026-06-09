@@ -35,7 +35,7 @@ export default function LoginPage() {
         router.push('/dueno');
       } else {
         router.push('/user');
-      }
+      }//siuu
 
     } catch (err) {
       console.error('Error en login:', err);
