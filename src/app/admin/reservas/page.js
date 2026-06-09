@@ -8,6 +8,15 @@ export default function GestionarReservas() {
   return (
     <div className="min-h-screen bg-gray-50 py-10">
       <div className="max-w-6xl mx-auto px-6">
+        
+        {/* Botón Volver - Estilo consistente */}
+        <button
+          onClick={() => router.back()}
+          className="mb-8 w-fit bg-white/90 hover:bg-white text-black px-6 py-3 rounded-2xl font-semibold flex items-center gap-2 transition shadow-md"
+        >
+          ← Volver
+        </button>
+
         <h1 className="text-4xl font-bold mb-10">Gestionar Reservas</h1>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

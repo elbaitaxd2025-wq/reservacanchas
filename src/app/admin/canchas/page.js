@@ -113,9 +113,9 @@ const handleDelete = async (id) => {
 
         <button
           onClick={() => router.back()}
-          className="mb-6 bg-gray-700 hover:bg-gray-800 text-white px-5 py-2 rounded-lg"
+          className="mb-8 w-fit bg-white/90 hover:bg-white text-black px-6 py-3 rounded-2xl font-semibold flex items-center gap-2 transition shadow-md"
         >
-          ← Retroceder
+          ← Volver
         </button>
 
         <div className="flex justify-between items-center mb-8">

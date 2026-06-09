@@ -1,9 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';   // ← Agregado
 import { supabase } from '@/lib/supabase';
 
 export default function HistorialReservasPage() {
+  const router = useRouter();   // ← Agregado
+
   const [reservas, setReservas] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -71,6 +74,15 @@ export default function HistorialReservasPage() {
 
   return (
     <div className="min-h-screen bg-gray-100 p-10 text-black">
+      
+      {/* Botón Volver - Estilo consistente */}
+      <button
+        onClick={() => router.back()}
+        className="mb-8 w-fit bg-white/90 hover:bg-white text-black px-6 py-3 rounded-2xl font-semibold flex items-center gap-2 transition shadow-md"
+      >
+        ← Volver
+      </button>
+
       <h1 className="text-4xl font-bold mb-8">
         Historial de Reservas
       </h1>
@@ -79,29 +91,12 @@ export default function HistorialReservasPage() {
         <table className="w-full text-black">
           <thead className="bg-gray-200">
             <tr>
-              <th className="p-4 text-left">
-                Usuario
-              </th>
-
-              <th className="p-4 text-left">
-                Email
-              </th>
-
-              <th className="p-4 text-left">
-                Cancha
-              </th>
-
-              <th className="p-4 text-left">
-                Fecha
-              </th>
-
-              <th className="p-4 text-left">
-                Horario
-              </th>
-
-              <th className="p-4 text-left">
-                Estado
-              </th>
+              <th className="p-4 text-left">Usuario</th>
+              <th className="p-4 text-left">Email</th>
+              <th className="p-4 text-left">Cancha</th>
+              <th className="p-4 text-left">Fecha</th>
+              <th className="p-4 text-left">Horario</th>
+              <th className="p-4 text-left">Estado</th>
             </tr>
           </thead>
 

@@ -181,12 +181,12 @@ export default function EditarCancha() {
   return (
     <div className="min-h-screen bg-gray-100 p-6 md:p-10">
       <div className="max-w-5xl mx-auto bg-white p-8 rounded-3xl shadow-xl">
-        <button
-          onClick={() => router.back()}
-          className="mb-6 bg-gray-700 hover:bg-gray-800 text-white px-5 py-2 rounded-xl flex items-center gap-2"
-        >
-          ← Retroceder
-        </button>
+         <button
+        onClick={() => router.back()}
+        className="mb-8 w-fit bg-white/90 hover:bg-white text-black px-6 py-3 rounded-2xl font-semibold flex items-center gap-2 transition shadow-md"
+      >
+        ← Volver
+      </button>
 
         <h1 className="text-4xl font-bold text-black mb-8">Editar Cancha</h1>
 

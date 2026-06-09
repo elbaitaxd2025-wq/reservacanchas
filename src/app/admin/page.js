@@ -20,7 +20,6 @@ export default function AdminDashboard() {
   }, [user, loading, router]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/immutability
     obtenerDatos();
   }, []);
 
@@ -200,21 +199,6 @@ export default function AdminDashboard() {
                 className="w-full bg-orange-600 hover:bg-orange-700 text-white py-4 rounded-xl"
               >
                 Gestionar roles
-              </button>
-            </div>
-          </div>
-
-          {/* Reportes */}
-          <div className="bg-white rounded-xl shadow p-6">
-            <h2 className="text-2xl font-bold mb-6">
-              Reportes
-            </h2>
-            <div className="space-y-3">
-              <button
-                onClick={() => router.push('/admin/reportes/ingresos')}
-                className="w-full bg-cyan-600 hover:bg-cyan-700 text-white py-4 rounded-xl"
-              >
-                Reporte ingresos
               </button>
             </div>
           </div>

@@ -1,9 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';   // ← Agregado
 import { supabase } from '@/lib/supabase';
 
 export default function ReservasPendientes() {
+  const router = useRouter();   // ← Agregado
+
   const [reservas, setReservas] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -66,6 +69,15 @@ export default function ReservasPendientes() {
 
   return (
     <div className="p-8 bg-gray-50 min-h-screen">
+      
+      {/* Botón Volver - Estilo consistente */}
+      <button
+        onClick={() => router.back()}
+        className="mb-8 w-fit bg-white/90 hover:bg-white text-black px-6 py-3 rounded-2xl font-semibold flex items-center gap-2 transition shadow-md"
+      >
+        ← Volver
+      </button>
+
       <h1 className="text-3xl font-bold mb-8 text-gray-900">Reservas Pendientes</h1>
 
       {reservas.length === 0 ? (

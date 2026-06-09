@@ -13,29 +13,23 @@ export default function HomePage() {
   useEffect(() => {
     if (!loading) {
       if (user) {
-
         // ADMIN
         if (user.role === 'admin') {
           router.push('/admin');
         }
-
         // DUEÑO DE CANCHA
         else if (user.role === 'dueno') {
           router.push('/dueno');
         }
-
         // CLIENTE
         else if (user.role === 'user') {
           router.push('/user');
         }
-
-        // CUALQUIER OTRO CASO
+        // Por defecto
         else {
           router.push('/');
         }
-
       } else {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setShowLogin(true);
       }
     }
@@ -49,6 +43,7 @@ export default function HomePage() {
     );
   }
 
+  // Mostrar login si no hay usuario
   if (!user) {
     return (
       <main className="flex-1 flex items-center justify-center bg-gray-50 p-4">
@@ -57,5 +52,5 @@ export default function HomePage() {
     );
   }
 
-  return null;
+  return null; // Mientras redirige según rol
 }
